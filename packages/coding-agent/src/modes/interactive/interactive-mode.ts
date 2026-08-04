@@ -28,6 +28,7 @@ import {
 	CombinedAutocompleteProvider,
 	type Component,
 	Container,
+	type Focusable,
 	fuzzyFilter,
 	getCapabilities,
 	hyperlink,
@@ -367,6 +368,40 @@ export function createInteractiveTuiReference(getTui: () => TUI): TUI {
 		has: (_target, property) => Reflect.has(getTui(), property),
 		getPrototypeOf: () => Reflect.getPrototypeOf(getTui()),
 	});
+}
+
+class SelectorOverlay implements Component, Focusable {
+	private readonly component: Component;
+	private readonly focusTarget: Component;
+	private _focused = false;
+
+	constructor(component: Component, focusTarget: Component) {
+		this.component = component;
+		this.focusTarget = focusTarget;
+	}
+
+	get focused(): boolean {
+		return this._focused;
+	}
+
+	set focused(value: boolean) {
+		this._focused = value;
+		if ("focused" in this.focusTarget) {
+			this.focusTarget.focused = value;
+		}
+	}
+
+	handleInput(data: string): void {
+		this.focusTarget.handleInput?.(data);
+	}
+
+	render(width: number): string[] {
+		return this.component.render(width);
+	}
+
+	invalidate(): void {
+		this.component.invalidate();
+	}
 }
 
 export class InteractiveMode {
@@ -2343,11 +2378,17 @@ export class InteractiveMode {
 			custom: (factory, options) => this.showExtensionCustom(factory, options),
 			pasteToEditor: (text) => this.editor.handleInput(`\x1b[200~${text}\x1b[201~`),
 			setEditorText: (text) => this.editor.setText(text),
-			submitInput: async (text) => {
+			submitInput: async (text, options) => {
 				const submit = this.defaultEditor.onSubmit;
 				if (!submit) return false;
-				await submit(text);
-				return true;
+				const previousPresentation = this.selectorPresentation;
+				this.selectorPresentation = options?.presentation ?? "editor";
+				try {
+					await submit(text);
+					return true;
+				} finally {
+					this.selectorPresentation = previousPresentation;
+				}
 			},
 			getEditorText: () => this.editor.getExpandedText?.() ?? this.editor.getText(),
 			editor: (title, prefill) => this.showExtensionEditor(title, prefill),
@@ -2811,6 +2852,8 @@ export class InteractiveMode {
 			void this.handleClipboardPaste();
 		};
 	}
+
+	private selectorPresentation: "editor" | "overlay" = "editor";
 
 	private async handleClipboardPaste(): Promise<void> {
 		try {
@@ -4322,20 +4365,38 @@ export class InteractiveMode {
 		create: (done: () => void) => { component: Component; focus: Component; dispose?: () => void },
 	): void {
 		const token = {};
-		let dispose: (() => void) | undefined;
+		const presentation = this.selectorPresentation;
 		const done = () => {
-			dispose?.();
 			if (this.activeSelectorToken !== token) return;
+			this.activeSelectorDispose?.();
 			this.activeSelectorToken = undefined;
 			this.activeSelectorDispose = undefined;
-			this.editorContainer.clear();
-			this.editorContainer.addChild(this.editor);
-			this.ui.setFocus(this.editor);
+			if (presentation === "editor") {
+				this.editorContainer.clear();
+				this.editorContainer.addChild(this.editor);
+				this.ui.setFocus(this.editor);
+			}
 		};
 		const created = create(done);
-		dispose = created.dispose;
+		const dispose = created.dispose;
 		this.disposeActiveSelector();
 		this.activeSelectorToken = token;
+		if (presentation === "overlay") {
+			const overlay = new SelectorOverlay(created.component, created.focus);
+			const handle = this.ui.showOverlay(overlay, {
+				anchor: "center",
+				width: "70%",
+				minWidth: 48,
+				maxHeight: "80%",
+				margin: 2,
+			});
+			this.activeSelectorDispose = () => {
+				handle.hide();
+				dispose?.();
+			};
+			this.ui.requestRender();
+			return;
+		}
 		this.activeSelectorDispose = dispose;
 		this.editorContainer.clear();
 		this.editorContainer.addChild(created.component);

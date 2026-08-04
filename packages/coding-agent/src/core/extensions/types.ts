@@ -220,7 +220,7 @@ export interface ExtensionUIContext {
 	 * This executes built-in, extension, prompt, and skill commands exactly as if the user submitted them.
 	 * Returns false when the current mode has no interactive editor.
 	 */
-	submitInput(text: string): Promise<boolean>;
+	submitInput(text: string, options?: { presentation?: "editor" | "overlay" }): Promise<boolean>;
 
 	/** Get the current text from the core input editor. */
 	getEditorText(): string;

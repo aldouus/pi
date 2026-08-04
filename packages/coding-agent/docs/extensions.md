@@ -2599,7 +2599,9 @@ const current = ctx.ui.getEditorText();
 
 // Close the current custom UI, then invoke a selected command through the normal interactive path.
 // Built-ins open their native selectors; extension, prompt, and skill commands retain their normal behavior.
-const invoked = await ctx.ui.submitInput("/model");
+const invoked = await ctx.ui.submitInput("/model", { presentation: "overlay" });
+// presentation: "overlay" keeps native selectors such as model/settings centered;
+// omit it to use their normal editor-area presentation.
 
 // Paste into editor (triggers paste handling, including collapse for large content)
 ctx.ui.pasteToEditor("pasted content");

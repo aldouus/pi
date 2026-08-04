@@ -204,6 +204,50 @@ describe("InteractiveMode.createExtensionUIContext setTheme", () => {
 	});
 });
 
+describe("InteractiveMode.showSelector", () => {
+	test("renders selectors as centered overlays when requested by an extension", async () => {
+		const terminal = new VirtualTerminal(80, 24);
+		const ui: TUI = new TuiMainScreen(terminal);
+		const editorContainer = new Container();
+		const editor = new TestFocusableComponent("EDITOR");
+		const selector = new TestFocusableComponent("SUBMENU");
+		let closeSelector = () => {};
+		const fakeThis = {
+			activeSelectorDispose: undefined,
+			activeSelectorToken: undefined,
+			disposeActiveSelector: () => (InteractiveMode as any).prototype.disposeActiveSelector.call(fakeThis),
+			editor,
+			editorContainer,
+			selectorPresentation: "overlay",
+			ui,
+		};
+
+		editorContainer.addChild(editor);
+		ui.addChild(editorContainer);
+		ui.setFocus(editor);
+		ui.start();
+		try {
+			(InteractiveMode as any).prototype.showSelector.call(fakeThis, (done: () => void) => {
+				closeSelector = done;
+				return { component: selector, focus: selector };
+			});
+			await flushTui(ui, terminal);
+
+			expect(editorContainer.children).toEqual([editor]);
+			expect(terminal.getViewport().join("\n")).toContain("SUBMENU");
+			terminal.sendInput("x");
+			await flushTui(ui, terminal);
+			expect(selector.inputs).toEqual(["x"]);
+
+			closeSelector();
+			await flushTui(ui, terminal);
+			expect(terminal.getViewport().join("\n")).not.toContain("SUBMENU");
+		} finally {
+			ui.stop();
+		}
+	});
+});
+
 describe("InteractiveMode.showExtensionCustom", () => {
 	beforeAll(() => {
 		initTheme("dark");
