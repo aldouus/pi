@@ -250,6 +250,7 @@ const noOpUIContext: ExtensionUIContext = {
 	custom: async () => undefined as never,
 	pasteToEditor: () => {},
 	setEditorText: () => {},
+	submitInput: async () => false,
 	getEditorText: () => "",
 	editor: async () => undefined,
 	addAutocompleteProvider: () => {},

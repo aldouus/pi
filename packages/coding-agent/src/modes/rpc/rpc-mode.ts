@@ -235,6 +235,8 @@ export async function runRpcMode(runtimeHost: AgentSessionRuntime): Promise<neve
 			this.setEditorText(text);
 		},
 
+		submitInput: async () => false,
+
 		setEditorText(text: string): void {
 			// Fire and forget - host can implement editor control
 			output({

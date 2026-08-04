@@ -28,6 +28,7 @@ function createUiContext(
 		custom: async <T>() => undefined as T,
 		pasteToEditor: () => {},
 		setEditorText: () => {},
+		submitInput: async () => false,
 		getEditorText: () => "",
 		editor: async () => undefined,
 		addAutocompleteProvider: () => {},

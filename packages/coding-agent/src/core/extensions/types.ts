@@ -215,6 +215,13 @@ export interface ExtensionUIContext {
 	/** Set the text in the core input editor. */
 	setEditorText(text: string): void;
 
+	/**
+	 * Invoke input through the interactive editor's normal submission path.
+	 * This executes built-in, extension, prompt, and skill commands exactly as if the user submitted them.
+	 * Returns false when the current mode has no interactive editor.
+	 */
+	submitInput(text: string): Promise<boolean>;
+
 	/** Get the current text from the core input editor. */
 	getEditorText(): string;
 
@@ -1336,8 +1343,8 @@ export interface ExtensionAPI {
 	/** Set the active tools by name. */
 	setActiveTools(toolNames: string[]): void;
 
-	/** Get available slash commands in the current session. */
-	getCommands(): SlashCommandInfo[];
+	/** Get available slash commands in the current session. Built-ins are opt-in because they require interactive mode. */
+	getCommands(options?: { includeBuiltins?: boolean }): SlashCommandInfo[];
 
 	// =========================================================================
 	// Model and Thinking Level
@@ -1571,7 +1578,7 @@ export type ToolInfo = Pick<ToolDefinition, "name" | "description" | "parameters
 
 export type GetAllToolsHandler = () => ToolInfo[];
 
-export type GetCommandsHandler = () => SlashCommandInfo[];
+export type GetCommandsHandler = (options?: { includeBuiltins?: boolean }) => SlashCommandInfo[];
 
 export type SetActiveToolsHandler = (toolNames: string[]) => void;
 

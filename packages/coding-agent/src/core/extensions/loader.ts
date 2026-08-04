@@ -360,9 +360,9 @@ function createExtensionAPI(
 			runtime.setActiveTools(toolNames);
 		},
 
-		getCommands() {
+		getCommands(options) {
 			runtime.assertActive();
-			return runtime.getCommands();
+			return runtime.getCommands(options);
 		},
 
 		setModel(model) {

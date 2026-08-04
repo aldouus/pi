@@ -1527,11 +1527,13 @@ pi.registerCommand("deploy", {
 
 ### pi.getCommands()
 
-Get the slash commands available for invocation via `prompt` in the current session. Includes extension commands, prompt templates, and skill commands.
-The list matches the RPC `get_commands` ordering: extensions first, then templates, then skills.
+Get the slash commands available in the current session. By default this includes extension commands, prompt templates, and skill commands and matches the RPC `get_commands` ordering.
+
+Pass `{ includeBuiltins: true }` in interactive extensions such as command palettes to prepend built-in commands. Built-ins require `ctx.ui.submitInput()` rather than `prompt` invocation.
 
 ```typescript
 const commands = pi.getCommands();
+const paletteCommands = pi.getCommands({ includeBuiltins: true });
 const bySource = commands.filter((command) => command.source === "extension");
 const userScoped = commands.filter((command) => command.sourceInfo.scope === "user");
 ```
@@ -1542,7 +1544,7 @@ Each entry has this shape:
 {
   name: string; // Invokable command name without the leading slash. May be suffixed like "review:1"
   description?: string;
-  source: "extension" | "prompt" | "skill";
+  source: "builtin" | "extension" | "prompt" | "skill";
   sourceInfo: {
     path: string;
     source: string;
@@ -1555,8 +1557,7 @@ Each entry has this shape:
 
 Use `sourceInfo` as the canonical provenance field. Do not infer ownership from command names or from ad hoc path parsing.
 
-Built-in interactive commands (like `/model` and `/settings`) are not included here. They are handled only in interactive
-mode and would not execute if sent via `prompt`.
+Built-in commands use synthetic `sourceInfo` paths such as `<builtin:model>`. They are only returned when `includeBuiltins` is true.
 
 ### pi.registerMessageRenderer(customType, renderer)
 
@@ -2595,6 +2596,10 @@ ctx.ui.setTitle("pi - my-project");
 // Editor text
 ctx.ui.setEditorText("Prefill text");
 const current = ctx.ui.getEditorText();
+
+// Close the current custom UI, then invoke a selected command through the normal interactive path.
+// Built-ins open their native selectors; extension, prompt, and skill commands retain their normal behavior.
+const invoked = await ctx.ui.submitInput("/model");
 
 // Paste into editor (triggers paste handling, including collapse for large content)
 ctx.ui.pasteToEditor("pasted content");

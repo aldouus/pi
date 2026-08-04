@@ -277,6 +277,24 @@ describe("InteractiveMode.showExtensionCustom", () => {
 	});
 });
 
+describe("InteractiveMode.createExtensionUIContext submitInput", () => {
+	test("routes input through the editor submission handler", async () => {
+		const onSubmit = vi.fn(async () => undefined);
+		const fakeThis = { defaultEditor: { onSubmit } };
+		const uiContext = (InteractiveMode as any).prototype.createExtensionUIContext.call(fakeThis);
+
+		await expect(uiContext.submitInput("/model")).resolves.toBe(true);
+		expect(onSubmit).toHaveBeenCalledWith("/model");
+	});
+
+	test("reports when no interactive submission handler is available", async () => {
+		const fakeThis = { defaultEditor: { onSubmit: undefined } };
+		const uiContext = (InteractiveMode as any).prototype.createExtensionUIContext.call(fakeThis);
+
+		await expect(uiContext.submitInput("/model")).resolves.toBe(false);
+	});
+});
+
 describe("InteractiveMode.createExtensionUIContext addAutocompleteProvider", () => {
 	test("stores wrapper factories and rebuilds autocomplete immediately", () => {
 		const wrapper: AutocompleteProviderFactory = (current) => current;
